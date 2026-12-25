@@ -1,0 +1,14 @@
+.DS_Store
+Thumbs.db
+*.bak
+*.tmp
+*.log
+*.zip
+*.pdf
+.env*
+node_modules/
+.vscode/
+.idea/
+profile.data
+history.data
+window.html

@@ -1,0 +1,76 @@
+<script id="typora-mermaid-a4">
+/* Typora PDF: keep text and nodes together on portrait A4. */
+(() => {
+  const selector = '.typora-print #write .md-diagram-panel[lang="mermaid"] > svg.flowchart';
+  for (const svg of document.querySelectorAll(selector)) {
+    const {x, y, width: w, height: h} = svg.viewBox.baseVal;
+    const rect = svg.getBoundingClientRect();
+    if (!w || !h || !rect.height || !svg.id) continue;
+    const page = Math.max(w, 178 * 96 / 25.4) * 261 / 178;
+    if (h <= page || w < 1 || h > page * 50) continue;
+    // Choose breaks between labels, giving preference to gaps between groups.
+    const range = el => {
+      const r = el.getBoundingClientRect();
+      return [(r.top - rect.top) * h / rect.height, (r.bottom - rect.top) * h / rect.height];
+    };
+    const blocks = [...svg.querySelectorAll('g.node, g.cluster-label, g.edgeLabel, .flowchartTitleText')]
+      .map(range).filter(([a,b]) => b > a);
+    const groups = [...svg.querySelectorAll('g.cluster > rect')].map(range);
+    if (!blocks.length) continue;
+    for (const [a,b] of groups) blocks.push([a-3,a+3],[b-3,b+3]);
+    blocks.sort((a,b) => a[0] - b[0]);
+    const gaps = [];
+    let end = 0;
+    for (const [start,stop] of blocks) {
+      if (start > end + 6 && end > 0) {
+        const mid = (end + start) / 2;
+        const inside = groups.filter(([a,b]) => a < mid && mid < b).length;
+        gaps.push([mid, inside]);
+      }
+      end = Math.max(end,stop);
+    }
+    // Balance page lengths. Allow modest shrinking to avoid a nearly empty page.
+    const cuts = [0];
+    while (h - cuts.at(-1) > page * 1.17 && cuts.length <= 48) {
+      const from = cuts.at(-1);
+      const count = Math.ceil((h - from) / (page * 1.17));
+      const aim = (h - from) / count;
+      let best = Infinity, cut;
+      for (const [pos,depth] of gaps) {
+        const span = pos - from;
+        if (span < page * .35 || span > page * 1.17) continue;
+        const score = Math.abs(span - aim) + depth * page * .075;
+        if (score < best) { best = score; cut = pos; }
+      }
+      if (!cut) break;
+      cuts.push(cut);
+    }
+    if (h - cuts.at(-1) > page * 1.17 || cuts.length > 48) continue;
+    cuts.push(h);
+    const holder = document.createDocumentFragment();
+
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const width = Math.min(100, 100 * w / (178 * 96 / 25.4), 100 * w * 261 / (178 * (cuts[i+1] - cuts[i])));
+      const part = svg.cloneNode(true);
+      const id = svg.id;
+      const prefix = id + 'sheet' + i;
+      for (const el of [part, ...part.querySelectorAll('*')]) {
+        if (el.localName === 'style') el.textContent = el.textContent.replaceAll('#' + id, '#' + prefix);
+        for (const attr of el.attributes) {
+          if (attr.name === 'id' && attr.value.startsWith(id)) attr.value = prefix + attr.value.slice(id.length);
+          else if (attr.value.includes('#' + id)) attr.value = attr.value.replaceAll('#' + id, '#' + prefix);
+        }
+      }
+      part.setAttribute('viewBox', [x, y + cuts[i], w, cuts[i+1] - cuts[i]].join(' '));
+      part.setAttribute('data-mermaid-page', i + 1);
+      part.style.cssText = 'display:block;margin:0 auto;width:' + width + '%!important;max-width:100%!important;height:auto!important;max-height:98vh!important;overflow:hidden;break-inside:avoid;' + (i ? 'break-before:page;' : '');
+      holder.append(part);
+    }
+    const panel = svg.parentElement;
+    panel.style.cssText += ';display:block;break-inside:auto!important;overflow:visible;margin:0;padding:0';
+    const next = panel.nextElementSibling;
+    if (next && !next.nextElementSibling && next.matches('p') && !next.children.length && !next.textContent.trim()) next.remove();
+    svg.replaceWith(holder);
+  }
+})();
+</script>

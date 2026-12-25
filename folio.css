@@ -1,0 +1,471 @@
+/* Folio   ·   Typora 1.14   ·   Windows */
+:root {
+  --folio-grid: 1;
+  --paper: 'Times New Roman', 'SimSun', '宋体', serif;
+  --mono: 'Cascadia Mono', Consolas, 'SimSun', monospace;
+  --ui: 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  --ink: #19222e;
+  --soft: #52606f;
+  --line: #dfe5eb;
+  --blue: #1268bb;
+  --text-color: var(--ink);
+  --bg-color: #fff;
+  --primary-color: var(--blue);
+  --side-bar-bg-color: #f4f6f8;
+  --control-text-color: #54606f;
+  --active-file-bg-color: #e2edfa;
+  --active-file-text-color: #115a9f;
+  --search-select-bg-color: #cfe4ff;
+  --select-text-bg-color: #cfe5ff;
+  --rawblock-edit-panel-bd: #f5f7fa;
+  --monospace: var(--mono);
+  --mermaid-font-family: var(--paper);
+}
+html {
+  font-size: 17px;
+}
+body {
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--ui);
+}
+#write {
+  font-family: var(--paper);
+  font-size: 1rem;
+  line-height: 1.78;
+  padding: 52px clamp(26px, 5vw, 80px) 110px;
+  margin: 0 auto;
+  max-width: 1030px;
+  text-rendering: optimizeLegibility;
+}
+#write h1,
+#write h2,
+#write h3,
+#write h4,
+#write h5,
+#write h6 {
+  font-family: var(--paper);
+  color: #111c2a;
+  font-weight: 700;
+  line-height: 1.34;
+  margin: 1.38em 0 0.6em;
+  break-after: avoid;
+}
+#write h1 {
+  font-size: 2.08em;
+  padding: 0 0 0.39em;
+  border-bottom: 1px solid var(--line);
+  margin: 1em 0 0.64em;
+}
+#write h2 {
+  font-size: 1.52em;
+  border: 0;
+  padding-left: 0;
+  line-height: 1.18;
+}
+#write h3 {
+  font-size: 1.25em;
+}
+#write h4 {
+  font-size: 1.1em;
+}
+#write h5,
+#write h6 {
+  font-size: 1em;
+  color: var(--soft);
+}
+#write > :first-child {
+  margin-top: 0;
+}
+#write p:not(svg *) {
+  margin: 0.62em 0;
+  orphans: 2;
+  widows: 2;
+}
+#write :is(ul, ol) {
+  margin: 0.55em 0;
+  padding-inline-start: 1.64em;
+}
+#write li {
+  padding-left: 0.22em;
+  margin: 0.18em 0;
+}
+#write li :is(p, ul, ol) {
+  margin: 0.12em 0;
+}
+#write li::marker {
+  color: #2168ae;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+#write li.md-task-list-item {
+  padding-left: 0.1em;
+}
+#write li.md-task-list-item > input {
+  margin-left: -1.55em;
+  accent-color: var(--blue);
+}
+#write a:not(svg *) {
+  color: #075fae;
+  text-decoration: underline;
+  text-decoration-color: #b1cee6;
+  text-underline-offset: 0.18em;
+}
+#write mark {
+  background: #fff1b7;
+  color: inherit;
+  padding: 0.06em 0.14em;
+  border-radius: 3px;
+}
+#write hr {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+  margin: 1.7em 0;
+}
+#write blockquote,
+#write .md-alert {
+  --rail: #91abc1;
+  color: #344558;
+  background: #f5f8fb;
+  border: 0;
+  border-left: 3px solid var(--rail);
+  border-radius: 0 9px 9px 0;
+  padding: 0.64em 1em;
+  margin: 0.95em 0;
+}
+#write blockquote > :first-child,
+#write .md-alert > :first-child {
+  margin-top: 0;
+}
+#write blockquote > :last-child,
+#write .md-alert > :last-child {
+  margin-bottom: 0;
+}
+#write .md-alert-note {
+  --rail: #4283c9;
+  background: #f1f7ff;
+}
+#write .md-alert-tip {
+  --rail: #338468;
+  background: #eff9f4;
+}
+#write .md-alert-warning {
+  --rail: #c18928;
+  background: #fff8e9;
+}
+#write .md-alert-important {
+  --rail: #8168b7;
+  background: #f7f5ff;
+}
+#write .md-alert-caution {
+  --rail: #dc6158;
+  background: #fff3f1;
+}
+#write .md-alert-text {
+  font-size: 0.94em;
+  font-weight: 700;
+  margin: 0;
+}
+#write .footnotes-area,
+#write .md-def-footnote,
+#write .md-def-link {
+  font-size: 0.89em;
+  color: var(--soft);
+}
+#write .footnotes-area hr {
+  width: 30%;
+  margin: 1em 0;
+}
+#write
+  a:is(
+    [href$='.pdf' i],
+    [href$='.docx' i],
+    [href$='.xlsx' i],
+    [href$='.zip' i],
+    [href$='.pptx' i]
+  ) {
+  background: #edf4fb;
+  border: 1px solid #dbe7f4;
+  border-radius: 5px;
+  padding: 0.09em 0.36em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+#write :is(code, kbd, tt):not(svg *) {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  color: #15548d;
+  background: #f0f4f8;
+  border: 1px solid #e4eaf1;
+  border-radius: 5px;
+  padding: 0.08em 0.32em;
+}
+#write kbd {
+  box-shadow: 0 1px 0 #c9d0d9;
+}
+#write pre.md-fences:not(.md-fences-advanced):not(.md-diagram):not([lang='mermaid']) {
+  position: relative;
+  margin: 1.15em 0;
+  padding: 44px 14px 13px;
+  text-align: left;
+  border: 1px solid #d9dfe6;
+  border-radius: 12px;
+  background: #f9fafc;
+  color: #1b2d42;
+  font: 0.865rem/1.63 var(--mono);
+  box-shadow:
+    0 5px 16px #233f6010,
+    0 1px 3px #233f6008;
+}
+#write pre.md-fences:not(.md-fences-advanced):not(.md-diagram):not([lang='mermaid'])::before {
+  content: attr(lang);
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  box-sizing: border-box;
+  height: 33px;
+  padding: 0 16px 0 72px;
+  background:
+    radial-gradient(circle at 17px 16px, #ff6059 5px, transparent 5.6px),
+    radial-gradient(circle at 34px 16px, #ffbd44 5px, transparent 5.6px),
+    radial-gradient(circle at 51px 16px, #29c840 5px, transparent 5.6px),
+    linear-gradient(#f7f8fa, #edf0f4);
+  border-radius: 11px 11px 0 0;
+  border-bottom: 1px solid #e0e5eb;
+  text-align: right;
+  font: 600 11px/32px var(--ui);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: #617183;
+  pointer-events: none;
+}
+#write .md-fences .CodeMirror,
+#write .md-fences .CodeMirror pre,
+#write pre.md-fences .cm-s-inner,
+#write .md-fences .CodeMirror-gutters {
+  font-family: var(--mono);
+  background-color: transparent;
+  line-height: 1.63;
+}
+#write .md-fences .CodeMirror-linenumber {
+  color: #8595a6;
+}
+#write .md-fences .cm-comment {
+  color: #627488;
+  font-style: italic;
+}
+#write .md-fences :is(.cm-keyword, .cm-tag, .cm-builtin) {
+  color: #97328e;
+}
+#write .md-fences :is(.cm-string, .cm-string-2) {
+  color: #b63336;
+}
+#write .md-fences :is(.cm-number, .cm-atom, .cm-property) {
+  color: #165eb0;
+}
+#write .md-fences :is(.cm-def, .cm-variable-2, .cm-type) {
+  color: #066e75;
+}
+#write .md-fences .cm-operator {
+  color: #465872;
+}
+#write .md-diagram-panel-preview,
+#write .md-diagram-panel[lang='mermaid'] {
+  background: transparent;
+}
+svg[id^='mermaidChart'] :is(.nodeLabel, .edgeLabel, .cluster-label, text, tspan) {
+  font-family: var(--paper) !important;
+}
+#write figure.table-figure {
+  margin: 1.05em 0;
+}
+#write table:not(svg *) {
+  width: 100%;
+  font-family: var(--paper);
+  font-size: 0.96em;
+  line-height: 1.5;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #d8dfe8;
+  border-radius: 9px;
+  overflow: hidden;
+  word-break: normal;
+}
+#write table:not(svg *) :is(td, th) {
+  padding: 0.54em 0.82em;
+  border: 0;
+  border-right: 1px solid #e2e7ed;
+  border-bottom: 1px solid #e2e7ed;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#write table:not(svg *) th {
+  background: #eff3f8;
+  color: #1d344e;
+  font-weight: 700;
+  text-align: left;
+}
+#write table:not(svg *) tr > :last-child {
+  border-right: 0;
+}
+#write table:not(svg *) tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+#write table:not(svg *) tbody > tr:nth-child(even) {
+  background: #f9fbfd;
+}
+#write table.meruem-table,
+#write .md-htmlblock-container table[style*='table-layout: fixed'] {
+  table-layout: fixed;
+  margin: 0 auto;
+}
+#write .meruem-table td > div + div {
+  margin-top: 0.25em;
+}
+#write .md-htmlblock-container:has(> table[style*='table-layout: fixed']) {
+  padding: 0;
+  overflow-x: auto;
+}
+#write .md-meta-block {
+  font: 0.85rem/1.5 var(--mono);
+  padding: 1em;
+  background: #f6f8fa;
+  border-radius: 9px;
+}
+@media screen {
+  #write table:not(svg *) tbody tr:hover {
+    background: #f1f7fe;
+  }
+  #write table:not(svg *) td:focus-within {
+    box-shadow: inset 0 0 0 1px #78acf0;
+  }
+  #typora-sidebar {
+    font-family: var(--ui);
+    border-right: 1px solid #e5e9ee;
+  }
+  #typora-sidebar .file-list-item.active,
+  .file-tree-node.active > .file-node-background {
+    background: var(--active-file-bg-color);
+    border-radius: 6px;
+  }
+  #write img:not(svg *) {
+    max-width: 100%;
+  }
+}
+@media print {
+  html {
+    font-size: 11.5pt;
+  }
+  body.typora-print #write {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    line-height: 1.58;
+  }
+  #write p:not(svg *) {
+    margin: 0.46em 0;
+  }
+  #write pre.md-fences:not(.md-fences-advanced) {
+    box-shadow: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  #write table:not(svg *) {
+    overflow: visible;
+    break-inside: auto;
+  }
+  #write tr {
+    break-inside: avoid;
+  }
+  #write thead {
+    display: table-header-group;
+  }
+  #write .md-diagram-panel[lang='mermaid'] {
+    margin: 0;
+    padding: 0;
+  }
+  #write .md-diagram-panel[lang='mermaid'] > svg.flowchart {
+    display: block;
+  }
+  #write .md-diagram-panel[lang='mermaid'] > svg[data-mermaid-page] {
+    break-inside: avoid;
+  }
+  #write,
+  #write * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* Flowchart defaults match the Paper sample. Preserve explicit node colours, borders and shapes. */
+#write
+  svg.flowchart
+  g.node.default
+  > :is(rect.basic, circle.basic, ellipse.basic, polygon, path.label-container):not(
+    [style*='fill']
+  ) {
+  fill: #eff6fe;
+}
+#write
+  svg.flowchart
+  g.node.default
+  > :is(rect.basic, circle.basic, ellipse.basic, polygon, path.label-container):not(
+    [style*='stroke']
+  ):not([style*='fill']) {
+  stroke: #5687bb;
+}
+#write svg.flowchart g.node.default:not(:has(> [style*='fill'])) .nodeLabel:not([style*='color']),
+#write
+  svg.flowchart
+  g.cluster:not(:has(> rect[style*='fill']))
+  .cluster-label
+  span:not([style*='color']) {
+  color: #153958;
+}
+#write svg.flowchart g.cluster > rect:not([style*='fill']) {
+  fill: #f9fbfe;
+}
+#write svg.flowchart g.cluster > rect:not([style*='fill']):not([style*='stroke']) {
+  stroke: #b6cce2;
+}
+#write svg.flowchart .edgeLabel:not([style*='background']),
+#write svg.flowchart .edgeLabel p:not([style*='background']) {
+  color: #34495e;
+  background: #f8fafc;
+}
+
+/* Typora Mermaid flowcharts. Size labels before Mermaid measures the nodes.
+   Keep manual line breaks and wrap longer text. Respect custom wrappingWidth. */
+svg[id^='mermaidChart'] foreignObject > div[style*='max-width: 120px']:has(> .nodeLabel),
+svg.flowchart.mermaid-svg foreignObject > div[style*='max-width: 120px']:has(> .nodeLabel) {
+  max-width: 360px !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Let the SVG scale with the editor and printed content width. */
+.md-diagram-panel-preview > svg.flowchart,
+.md-diagram-panel[lang='mermaid'] > svg.flowchart {
+  display: block;
+  margin-inline: auto;
+  width: 100%;
+  height: auto !important;
+  max-width: 100%;
+}
+
+@media print {
+  /* Use the printable width. Allow long diagrams to span multiple A4 sheets. */
+  .typora-print .md-diagram-panel[lang='mermaid']:has(> svg.flowchart) {
+    margin: 0;
+    padding: 0;
+    break-inside: auto !important;
+    overflow: visible;
+  }
+  .typora-print .md-diagram-panel[lang='mermaid'] > svg.flowchart:not([data-mermaid-page]) {
+    max-height: none !important;
+    break-inside: auto !important;
+  }
+}
