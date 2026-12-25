@@ -23,7 +23,44 @@
     for (let c = n.getFirstChild(); c; c = c.get('after')) a.push(c);
     return a;
   };
-  const marker = /<!--mu1:([\d.,;\/]+)-->[ \t]*$/;
+  const marker = /<!--mu[12]:([\d.,;\/]+)-->[ \t]*$/;
+  // All edits take place in the native top-left cell. The other cell models
+  // remain as empty grid positions for Typora's row, column and undo commands.
+  const joined = (parts) => parts.filter((part) => part.trim()).join(' ');
+  function combine(cells, id) {
+    const parts = cells.map((c) => c.text || '');
+    for (const c of cells) {
+      c.muJoin = id;
+      c.text = '';
+      delete c.muParts;
+    }
+    cells[0].text = joined(parts);
+    cells[0].muParts = parts;
+  }
+  // Store only lengths in Markdown, never a second copy of the original text.
+  function readParts(text, lengths) {
+    let pos = 0;
+    const result = lengths.map((n) => {
+      if (!n) return '';
+      if (pos) pos++;
+      const part = text.slice(pos, pos + n);
+      pos += n;
+      return part;
+    });
+    return pos === text.length && joined(result) === text ? result : null;
+  }
+  function separate(cells) {
+    const parts = cells[0].muParts;
+    const unchanged =
+      parts?.length === cells.length &&
+      joined(parts) === (cells[0].text || '') &&
+      cells.slice(1).every((c) => !c.text);
+    cells.forEach((c, i) => {
+      if (unchanged) c.text = parts[i];
+      delete c.muParts;
+      delete c.muJoin;
+    });
+  }
   function layout(node) {
     const rows = kids(node),
       cells = rows.map(kids),
@@ -48,7 +85,14 @@
     for (const g of groups.values()) {
       const w = g.right - g.x + 1,
         h = g.bottom - g.y + 1;
-      if (w * h === g.count && g.count > 1 && (g.y > 0 || h === 1)) spans.push([g.y, g.x, h, w]);
+      if (w * h !== g.count || g.count < 2 || (!g.y && h > 1)) continue;
+      const span = [g.y, g.x, h, w],
+        head = cells[g.y][g.x],
+        parts = head.get('muParts');
+      if (parts?.length === w * h && joined(parts) === (head.get('text') || '')) {
+        for (const part of parts) span.push(part.length);
+      }
+      spans.push(span);
     }
     const hasWidth = sizes.some(Boolean);
     const weights = hasWidth ? sizes.map((w) => w || 100 / n) : [];
@@ -60,7 +104,7 @@
     if (!l || (!l.widths.length && !l.heights.some(Boolean) && !l.spans.length)) return '';
     const hs = l.heights.map((h, i) => (h ? i + ',' + h : '')).filter(Boolean);
     return (
-      '<!--mu1:' +
+      (l.spans.length ? '<!--mu2:' : '<!--mu1:') +
       l.widths.join(',') +
       ';' +
       hs.join('/') +
@@ -90,7 +134,7 @@
       h.some((a) => a.length !== 2 || !a.every(Number.isInteger) || !rows[a[0]] || a[1] > 2000) ||
       spans.some(
         (a) =>
-          a.length !== 4 ||
+          (a.length !== 4 && a.length !== 4 + a[2] * a[3]) ||
           !a.every(Number.isInteger) ||
           a[2] < 1 ||
           a[3] < 1 ||
@@ -100,17 +144,40 @@
       )
     )
       return;
-    let count = 0;
-    for (const a of spans) if ((count += a[2] * a[3]) > rows.length * n) return;
+    const seen = new Set();
+    for (const [y, x, r, c] of spans) {
+      for (let j = y; j < y + r; j++)
+        for (let k = x; k < x + c; k++) {
+          const key = j * n + k;
+          if (seen.has(key)) return;
+          seen.add(key);
+        }
+    }
+    cell.attributes.text = text.slice(0, m.index);
+    const changed = new Set([cell]);
     w.forEach((v, x) => cells[0][x].set('muDim', v));
     for (const [i, v] of h) rows[i].set('muDim', v);
-    spans.forEach(([y, x, r, c], i) => {
+    spans.forEach(([y, x, r, c, ...lengths], i) => {
+      const members = [];
       for (let j = y; j < y + r; j++)
-        for (let k = x; k < x + c; k++) cells[j][k].set('muJoin', i + 1);
+        for (let k = x; k < x + c; k++) {
+          const member = cells[j][k];
+          members.push(member);
+          member.set('muJoin', i + 1);
+        }
+      const attrs = members.map((member) => member.attributes);
+      // A v1 file holds separate source strings. Normalize them in memory.
+      // No file is saved here. Preserve changes made by another Markdown editor.
+      if (members.slice(1).some((member) => member.get('text')) || m[0].startsWith('<!--mu1:')) {
+        combine(attrs, i + 1);
+        members.forEach((member) => changed.add(member));
+      } else if (lengths.length) {
+        const parts = readParts(attrs[0].text || '', lengths);
+        if (parts) attrs[0].muParts = parts;
+      }
     });
     node.set('muLayout', true);
-    cell.attributes.text = text.slice(0, m.index);
-    return cell;
+    return changed;
   }
   function hookModel(node) {
     const N = node.constructor,
@@ -118,7 +185,7 @@
     if (P.muNative) return;
     if (!Array.isArray(N.property) || !P.toMark || !P.toHTML)
       throw Error('当前版本的表格接口不兼容。');
-    N.property.push('muDim', 'muJoin', 'muLayout');
+    N.property.push('muDim', 'muJoin', 'muLayout', 'muParts');
     const mark = P.toMark,
       html = P.toHTML;
     P.toMark = function (...args) {
@@ -166,7 +233,7 @@
           if (c.textContent.trim() || c.querySelector('img,svg,math')) parts.push(c.innerHTML);
           if (c !== first) c.remove();
         }
-      first.innerHTML = parts.join('<br>') || '&nbsp;';
+      first.innerHTML = parts.join(' ') || '&nbsp;';
       if (h > 1) first.rowSpan = h;
       if (w > 1) first.colSpan = w;
     }
@@ -205,14 +272,16 @@
     if (node?.get('type') !== 'table') return;
     hookModel(node);
     hookExport(File.editor);
-    const fixed = hydrate(node);
-    if (fixed) {
-      const el = t.rows[0]?.lastElementChild?.querySelector('.td-span');
-      if (el && el.getAttribute('cid') === fixed.id) {
-        el.outerHTML = fixed.toHTML();
-        File.editor.brush?.addToQueue(fixed.id, true);
+    // The first table in a window can already be rendered when hooks load.
+    const refreshed = hydrate(node);
+    if (refreshed)
+      for (const cell of refreshed) {
+        const el = File.editor.findElemById(cell.id)?.[0];
+        if (el && t.contains(el) && el.matches('.td-span')) {
+          el.outerHTML = cell.toHTML();
+          File.editor.brush?.addToQueue(cell.id, true);
+        }
       }
-    }
     if (!node.get('muLayout') && !t.hasAttribute('data-mu')) return;
     const l = layout(node),
       rows = Array.from(t.rows);
@@ -225,24 +294,44 @@
     const active = !!encode(l);
     if (!active && !t.hasAttribute('data-mu')) return;
     t.toggleAttribute('data-mu', active);
-    t.style.tableLayout = l.widths.length ? 'fixed' : '';
-    Array.from(rows[0].cells).forEach(
-      (td, x) => (td.style.width = l.widths.length ? l.widths[x] + '%' : ''),
-    );
-    rows.forEach((tr, y) => (tr.style.height = l.heights[y] ? l.heights[y] + 'px' : ''));
-    t.querySelectorAll('[data-mu-group]').forEach((c) => {
-      delete c.dataset.muGroup;
-      c.classList.remove('mu-right', 'mu-bottom');
+    for (const td of t.querySelectorAll('[data-mu-group]')) {
+      delete td.dataset.muGroup;
+      td.removeAttribute('data-mu-covered');
+      td.removeAttribute('rowspan');
+      td.removeAttribute('colspan');
+    }
+    rows.forEach((tr, y) => {
+      tr.style.height = l.heights[y] ? l.heights[y] + 'px' : '';
     });
     l.spans.forEach(([y, x, h, w], i) => {
+      const head = rows[y].cells[x];
+      if (h > 1) head.rowSpan = h;
+      if (w > 1) head.colSpan = w;
       for (let j = y; j < y + h; j++)
         for (let k = x; k < x + w; k++) {
-          const c = rows[j].cells[k];
-          c.dataset.muGroup = i;
-          c.classList.toggle('mu-right', k < x + w - 1);
-          c.classList.toggle('mu-bottom', j < y + h - 1);
+          const td = rows[j].cells[k];
+          td.dataset.muGroup = i;
+          td.toggleAttribute('data-mu-covered', td !== head);
         }
     });
+    const headerMerged = l.spans.some(([y]) => y === 0);
+    let cg = t.querySelector(':scope > colgroup[data-mu-cols]');
+    if (headerMerged) {
+      if (!cg) {
+        cg = document.createElement('colgroup');
+        cg.setAttribute('data-mu-cols', '');
+        t.prepend(cg);
+      }
+      if (cg.children.length !== l.cells[0].length)
+        cg.replaceChildren(...l.cells[0].map(() => document.createElement('col')));
+      Array.from(cg.children).forEach(
+        (col, x) => (col.style.width = (l.widths[x] || 100 / l.cells[0].length) + '%'),
+      );
+    } else cg?.remove();
+    t.style.tableLayout = l.widths.length || headerMerged ? 'fixed' : '';
+    Array.from(rows[0].cells).forEach(
+      (td, x) => (td.style.width = !headerMerged && l.widths.length ? l.widths[x] + '%' : ''),
+    );
   }
   function addTools(bar) {
     if (!enabled() || bar.querySelector('.mu-tools') || !bar.closest('#write figure.md-table-fig'))
@@ -320,11 +409,12 @@
   const skin = make('style');
   skin.textContent = `
     @media screen{#write figure.md-table-fig{margin-top:1.75em}}
-    #write table.md-table [data-mu-group]{background:#f1f6fc}
-    #write table.md-table .mu-right{border-right-color:transparent}
-    #write table.md-table .mu-bottom{border-bottom-color:transparent}
-    #write table.md-table:focus-within .mu-right{border-right:1px dashed #a9bed9}
-    #write table.md-table:focus-within .mu-bottom{border-bottom:1px dashed #a9bed9}
+    #write table.md-table [data-mu-covered]{display:none!important}
+    #write table.md-table [data-mu-group]:not([data-mu-covered]){
+      background:#f4f8fd;vertical-align:middle;overflow-wrap:anywhere;
+    }
+    #write table.md-table [data-mu-group] > .td-span{display:block;width:100%;min-height:1.5em;box-sizing:border-box}
+    #write table.md-table tr:has(> [data-mu-covered]):not(:has(> :not([data-mu-covered]))){height:2.6em}
     #write .ty-table-edit .mu-tools{display:inline-flex;vertical-align:middle;gap:2px;border-left:1px solid #dbe3ed;margin-left:7px;padding-left:6px}
     #write .ty-table-edit .mu-tools button{background:transparent;border:0;border-radius:4px;display:inline-grid;place-items:center;width:26px;height:21px;padding:0;color:inherit;cursor:pointer}
     #write .ty-table-edit .mu-tools svg{display:block;pointer-events:none;max-width:none}
@@ -425,8 +515,12 @@
     const rowA = begin.parentNode.rowIndex,
       rowB = last.parentNode.rowIndex;
     const first = Math.min(begin.cellIndex, last.cellIndex),
-      end = Math.max(begin.cellIndex, last.cellIndex);
-    for (let row = Math.min(rowA, rowB); row <= Math.max(rowA, rowB); row++) {
+      end = Math.max(begin.cellIndex + begin.colSpan, last.cellIndex + last.colSpan) - 1;
+    for (
+      let row = Math.min(rowA, rowB);
+      row < Math.max(rowA + begin.rowSpan, rowB + last.rowSpan);
+      row++
+    ) {
       for (let col = first; col <= end; col++) {
         const cell = table.rows[row].cells[col];
         if (!cell) continue;
@@ -578,6 +672,11 @@
         x += w;
       }
     }
+    for (let id = 1; id <= gid; id++)
+      combine(
+        grid.flat().filter((c) => c.muJoin === id),
+        id,
+      );
     if (grid.some((r) => r.length !== grid[0].length || Array.from(r).some((v) => !v)))
       throw Error('不规则表格未转换。');
     replace(
@@ -629,9 +728,13 @@
     const { table: t, td, edge } = s,
       box = t.getBoundingClientRect(),
       rows = t.rows,
-      top = Array.from(rows[0].cells);
+      top = Array.from(
+        t.querySelector(':scope > colgroup[data-mu-cols]')?.children || rows[0].cells,
+      );
     const horizontal = edge.axis === 'x',
-      idx = (horizontal ? td.cellIndex : td.parentNode.rowIndex) - (edge.leading ? 1 : 0);
+      idx =
+        (horizontal ? td.cellIndex : td.parentNode.rowIndex) +
+        (edge.leading ? -1 : (horizontal ? td.colSpan : td.rowSpan) - 1);
     if (idx < 0 || (horizontal && idx >= top.length - 1)) return;
     const widths = top.map((c) => (100 * c.getBoundingClientRect().width) / box.width);
     const initial = horizontal ? widths[idx] : rows[idx].getBoundingClientRect().height;
@@ -695,13 +798,28 @@
     if (!targets.every((c) => t.contains(c) && groupCells(c).every((other) => cells.has(other))))
       return notify('请选择完整的合并区域，或先拆分。');
     const coords = targets.map((c) => [c.parentNode.rowIndex, c.cellIndex]);
-    replace(getNode(t), (json) => {
-      let id = 1;
-      for (const row of json.children)
-        for (const c of row.children) id = Math.max(id, (c.content.muJoin || 0) + 1);
-      for (const [y, x] of coords)
-        json.children[y].children[x].content.muJoin = split ? undefined : id;
-    });
+    replace(
+      getNode(t),
+      (json) => {
+        const members = coords.map(([y, x]) => json.children[y].children[x].content);
+        if (split) {
+          separate(members);
+          return;
+        }
+        const prior = new Map();
+        for (const c of members)
+          if (c.muJoin) {
+            if (!prior.has(c.muJoin)) prior.set(c.muJoin, []);
+            prior.get(c.muJoin).push(c);
+          }
+        for (const sub of prior.values()) separate(sub);
+        let id = 1;
+        for (const row of json.children)
+          for (const c of row.children) id = Math.max(id, (c.content.muJoin || 0) + 1);
+        combine(members, id);
+      },
+      coords[0],
+    );
   }
   // Prefer Typora's own toolbar. Use a compact margin control if it isn't visible.
   function showAction(t, last, targets, mode) {
@@ -890,6 +1008,48 @@
     },
     true,
   );
+  // Typora sees the full rectangular model. Redirect only a move that
+  // would land in a covered cell, leaving normal keyboard editing untouched.
+  function skipCovered(e) {
+    if (!enabled() || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    const sel = getSelection(),
+      focus = sel?.focusNode;
+    const cell = cellAt(focus?.nodeType === 1 ? focus : focus?.parentElement);
+    const t = cell?.closest(native);
+    if (!t || !t.querySelector('[data-mu-covered]')) return;
+    const covering = (c) => c?.hasAttribute('data-mu-covered');
+    let next;
+    if (e.key === 'Tab') {
+      const all = Array.from(t.rows).flatMap((tr) => [...tr.cells]);
+      const step = e.shiftKey ? -1 : 1;
+      let i = all.indexOf(cell) + step;
+      if (!covering(all[i])) return;
+      while (covering(all[i])) i += step;
+      next = all[i];
+    } else if (e.key === 'Enter' && !e.shiftKey) {
+      const x = cell.cellIndex,
+        rows = t.rows;
+      let y = cell.parentNode.rowIndex + 1;
+      if (!covering(rows[y]?.cells[x])) return;
+      while (covering(rows[y]?.cells[x])) y++;
+      next = rows[y]?.cells[x];
+    } else return;
+    stop(e);
+    clearMarks();
+    const ed = File.editor;
+    File.sync();
+    if (!next) {
+      if (!e.shiftKey) ed.tableEdit.addRow(false);
+      return;
+    }
+    const id = next.querySelector('.td-span')?.getAttribute('cid');
+    if (id) {
+      const target = ed.findElemById(id);
+      if (e.shiftKey) ed.selection.jumpIntoElemEnd(target);
+      else ed.selection.jumpIntoElemBegin(target);
+      ed.selection.scrollAdjust();
+    }
+  }
   window.addEventListener(
     'keydown',
     (e) => {
@@ -908,6 +1068,7 @@
         action.click();
         return;
       }
+      if (e.key === 'Tab' || e.key === 'Enter') skipCovered(e);
       if (e.key === 'Escape' && (action || down)) {
         stop(e);
         cancel();

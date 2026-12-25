@@ -17,7 +17,7 @@
 打开 [示例表格](../examples/Folio.md)，跨格拖选后点击 **Merge**。用 **Split** 拆分，按 Ctrl + Z 撤销。原生的 Ctrl + Enter、Tab 和 Shift + Tab 仍可使用。窄窗口可从原生菜单增删行列。
 
 - 脚本在 Typora 的编辑窗口中运行。切换主题后仍会解析已保存的布局，并在导出时处理带布局的表格。彻底停用请卸载脚本。
-- 编辑时保留每个 Markdown 单元格。跨格文字在导出时按行排列。插入行列打断矩形选区后，可能需要重新选择并合并。
+- 合并内容可在一个原生单元格中连续编辑。未修改时拆分可恢复原文，修改后拆分将最新内容保留在左上格。插入行列打断矩形选区后，可能需要重新选择并合并。
 - 旧版扩展生成的 HTML 表格可用 **Restore table** 逐张恢复。转换后请检查链接和富文本。复杂表格或第三方 HTML 请保留原稿。
 - **卸载**时退出 Typora，移除添加的脚本标签，再移除 `folio-table.js`。升级后如果需要重装，只在新版本文件中检查或添加标签，不要用旧备份覆盖新版窗口文件。
 
@@ -38,6 +38,8 @@ Both tools are optional. Review the code and back up documents and settings firs
 3. Open Typora, select Folio and use the [sample](../examples/Folio.md) to check Merge, Split and Undo.
 
 This extension uses private editor APIs. It loads in the editor window and can interpret saved layouts on other themes. To uninstall, quit Typora, remove the added tag and then remove the JS file. After an upgrade, check compatibility and reapply the tag to the current file if necessary. Keep the new version of `window.html`.
+
+When you merge, the text moves to the top-left cell in row order. Empty cells are skipped. Split restores the original positions unless you edited the text, in which case the full edited text stays in that cell.
 
 Use **Restore table** for compatible legacy HTML tables from earlier versions of the extension. Check formatting and links afterwards. Inserting a row or column through a merge can break the rectangle. Select the cells again to regroup them.
 
